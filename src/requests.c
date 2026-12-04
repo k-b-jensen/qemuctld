@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include "sandbox.h"
 #include "requests.h"
+#include "str.h"
 #include "sys.h"
 
 /* r_handle() 
