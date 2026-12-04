@@ -10,7 +10,7 @@ static inline char *
 GETTIME(void) {
 	time_t t = {0};
 	struct tm *tmp = NULL;
-	
+
 	t = time(NULL);
 	tmp = localtime(&t);
 	if (NULL == tmp) {
@@ -31,7 +31,7 @@ GETTIME(void) {
 #undef TIMELEN
 
 /* all logging facilities. */
-static inline void 
+static inline void
 _LOG(FILE *file, char *fmt, ...) {
 	va_list ap;
 	va_start(ap, fmt);
@@ -40,11 +40,11 @@ _LOG(FILE *file, char *fmt, ...) {
 	va_end(ap);
 }
 
-#define LOG(file, fmt, ...) \
+#define LOG(file, fmt, ...)	;\
 	_LOG(file, "%s " fmt "\n", GETTIME() __VA_OPT__(,) __VA_ARGS__)
 
 #define die(msg) do {                                                   \
-	LOG(stderr, "FATAL: %s: %s. Exiting.", msg, strerror(errno)); \
+	LOG(stderr, "FATAL: %s: %s. Exiting.", msg, strerror(errno));   \
 	exit(EXIT_FAILURE);                                             \
 } while (0)
 
