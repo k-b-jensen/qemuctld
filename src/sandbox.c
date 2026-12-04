@@ -14,10 +14,10 @@
 //#include "config.h"
 #include "net.h"
 #include "str.h"
-//#include "requests.h"
+#include "requests.h"
 
 
-// XXX: should probably be a unix socket defined by a config file somewhere... 
+// XXX: should probably be a unix socket defined by a config file somewhere...
 #define CMDPORT "1337"
 
 int s_broker(int);
@@ -92,7 +92,7 @@ s_broker(int csock) {
 		free(toks);
 		return -1;
 	}
-	
+
 	free(buf);
 	free(toks);
 
@@ -119,7 +119,7 @@ s_loop(int ssock) {
 	pfds[0].fd = ssock;
 	pfds[0].events = POLLIN;
 	fd_count = 1;
-	
+
 	while (num_events = poll(pfds, fd_count, -1)) {
 		DEBUG("main(): poll(): %d events", num_events);
 
@@ -171,7 +171,7 @@ s_loop(int ssock) {
 
 					break;
 			}
-			
+
 		}
 	}
 	free(pfds);
@@ -193,7 +193,7 @@ main(int argc, char **argv) {
 	DEBUG("main(): n_sslisten() returned fd %d", ssock);
 
 	// TODO: print listening socket
-	
+
 
 	rv = s_loop(ssock);
 
