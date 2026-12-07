@@ -20,37 +20,40 @@
 // XXX: should probably be a unix socket defined by a config file somewhere...
 #define CMDPORT "1337"
 
-int s_broker(int);
+#define lnwrite(FD, STR) write(FD, STR, strlen(STR))
+#define clntsnd(STR) lnwrite(csock, STR "\n")
+
+int s_broker(int csock);
 
 
-static inline void 
+static inline void
 add_to_pfds(struct pollfd *pfds[], int newfd, int *fd_count, int *fd_size) {
-    // If we don't have room, add more space in the pfds array
-    if (*fd_count == *fd_size) {
-        *fd_size *= 2; // Double it
+	/*
+	 * 2020-05-21
+	 * If we don't have room, add more space in the pfds array
+	 */
+	if (*fd_count == *fd_size) {
+		*fd_size *= 2; // 2020-05-21 Double it
+		*pfds = realloc(*pfds, sizeof(**pfds) * (*fd_size));
+	}
 
-        *pfds = realloc(*pfds, sizeof(**pfds) * (*fd_size));
-    }
+	(*pfds)[*fd_count].fd = newfd;
+	(*pfds)[*fd_count].events = POLLIN; // 2021-05-21 Check ready-to-read
 
-    (*pfds)[*fd_count].fd = newfd;
-    (*pfds)[*fd_count].events = POLLIN; // Check ready-to-read
-
-    (*fd_count)++;
+	(*fd_count)++;
 }
 static inline void
-del_from_pfds(struct pollfd pfds[], int i, int *fd_count) {
-    // Copy the one from the end over this one
-    pfds[i] = pfds[*fd_count-1];
+del_from_pfds(struct pollfd pfds[], int i, size_t *fd_count) {
+	// Copy the one from the end over this one
+	pfds[i] = pfds[*fd_count-1];
 
-    (*fd_count)--;
+	(*fd_count)--;
 }
 
 void func(int signum)
 {
-    wait(NULL);
+	wait(NULL);
 }
-#define lnwrite(FD, STR) write(FD, STR, strlen(STR))
-#define clntsnd(STR) lnwrite(csock, STR "\n")
 
 /* s_broker() calls functions and does I/O with the client. */
 int
@@ -104,18 +107,24 @@ s_broker(int csock) {
 
 int
 s_loop(int ssock) {
-	int i = -1;
-	int rv = -1;
-
-	int csock = -1;
-
-	int fd_count = 1;
-	int fd_size = 5;
-	int num_events = -1;
 	struct pollfd *pfds = NULL;
-	pfds = calloc(fd_size, sizeof(struct pollfd *));
+	size_t fd_count = 1,
+		i = 0;
+	int signed csock = -1,
+		fd_size = 5, // XXX
+		rv = -1,
+		num_events = -1;
 
-	/* we need to poll the listening socket too */
+	pfds = calloc(fd_size, sizeof(struct pollfd *));
+	if (NULL == pfd) {
+		ERR("s_loop(): calloc() returned NULL: %s", strerror(errno));
+		return EXIT_FAILURE;
+	}
+
+	/*
+	 * 2020-05-21
+	 * we need to poll the listening socket too
+	 */
 	pfds[0].fd = ssock;
 	pfds[0].events = POLLIN;
 	fd_count = 1;
@@ -136,7 +145,10 @@ s_loop(int ssock) {
 				continue;
 			}
 
-			/* new connection */
+			/*
+			 * 2020-05-21
+			 * new connection
+			 */
 			if (ssock == pfds[i].fd) {
 				csock = net_accept(ssock);
 				DEBUG("main(): new fd %d", csock);
@@ -144,32 +156,35 @@ s_loop(int ssock) {
 				continue;
 			}
 
-			/* client has data */
+			/*
+			 * 2020-05-21
+			 * client has data
+			 */
 			assert(0 < i);
 			csock = pfds[i].fd;
 			DEBUG("%d main(): data: fd %d",getpid(), csock);
 			switch (rv = fork()) {
-				case -1:
-					die("main(): bad fork!");
-				case 0: // child
-					free(pfds);
+			case -1:
+				die("main(): bad fork!");
+			case 0: // child
+				free(pfds);
 
-					rv = s_broker(csock);
+				rv = s_broker(csock);
 
-					INFO("main(): child %d exiting"
+				INFO("main(): child %d exiting"
 					" with %d.", getpid(), rv);
 
-					close(csock);
-					exit(rv);
-				default: // parent
-					INFO("main(): child %d started.", rv);
-					signal(SIGCHLD, func);
+				close(csock);
+				exit(rv);
+			default: // parent
+				INFO("main(): child %d started.", rv);
+				signal(SIGCHLD, func);
 
-					DEBUG("closing fd %d", csock);
-					close(csock);
-					del_from_pfds(pfds, i, &fd_count);
+				DEBUG("closing fd %d", csock);
+				close(csock);
+				del_from_pfds(pfds, i, &fd_count);
 
-					break;
+				break;
 			}
 
 		}
@@ -178,10 +193,10 @@ s_loop(int ssock) {
 	return EXIT_SUCCESS;
 }
 
-int
-main(int argc, char **argv) {
-	int rv = -1;
-	int ssock = -1;
+const int
+main(const int argc, const char *const *const argv) {
+	int rv = -1,
+		ssock = -1;
 
 	INFO("sandboxd started. PID %d.", getpid());
 
@@ -197,6 +212,5 @@ main(int argc, char **argv) {
 
 	rv = s_loop(ssock);
 
-
-	return EXIT_SUCCESS;
+	return rv;
 }
