@@ -116,7 +116,7 @@ s_loop(int ssock) {
 		num_events = -1;
 
 	pfds = calloc(fd_size, sizeof(struct pollfd *));
-	if (NULL == pfd) {
+	if (NULL == pfds) {
 		ERR("s_loop(): calloc() returned NULL: %s", strerror(errno));
 		return EXIT_FAILURE;
 	}
@@ -162,7 +162,7 @@ s_loop(int ssock) {
 			 */
 			assert(0 < i);
 			csock = pfds[i].fd;
-			DEBUG("%d main(): data: fd %d",getpid(), csock);
+			DEBUG("%d main(): data: fd %d", getpid(), csock);
 			switch (rv = fork()) {
 			case -1:
 				die("main(): bad fork!");
