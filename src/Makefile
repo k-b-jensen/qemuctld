@@ -5,15 +5,16 @@ CFLAGS += -Wall -Wextra -Wpedantic -Wstrict-prototypes -Wmissing-prototypes
 CFLAGS += -Wshadow -Wconversion
 CFLAGS += -fsanitize=undefined -fsanitize=leak -fsanitize=address -fpie
 LDLIBS =
+BIN = qemuctld
 OBJS = sandbox.o net.o str.o requests.o # config.o requests.o sys.o
 
-sandbox: $(OBJS)
+$(BIN): $(OBJS)
 	$(CC) $(CFLAGS) $(LDLIBS) $(OBJS) -o $@
 
 sandbox.o:
 
 clean:
-	rm -f $(OBJS) sandbox
+	rm -f $(OBJS) $(BIN)
 
-gprof: sandbox
+gprof: $(BIN)
 	gprof $@ gmon.out > analysis.txt
