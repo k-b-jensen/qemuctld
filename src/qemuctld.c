@@ -27,7 +27,7 @@ int s_broker(int csock);
 
 
 static inline void
-add_to_pfds(struct pollfd *pfds[], int newfd, int *fd_count, int *fd_size) {
+add_to_pfds(struct pollfd *pfds[], int newfd, size_t *fd_count, int *fd_size) {
 	/*
 	 * 2020-05-21
 	 * If we don't have room, add more space in the pfds array

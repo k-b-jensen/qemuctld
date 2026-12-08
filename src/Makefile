@@ -6,7 +6,7 @@ CFLAGS += -Wshadow -Wconversion
 CFLAGS += -fsanitize=undefined -fsanitize=leak -fsanitize=address -fpie
 LDLIBS =
 BIN = qemuctld
-OBJS = sandbox.o net.o str.o requests.o # config.o requests.o sys.o
+OBJS = qemuctld.o net.o str.o requests.o # config.o requests.o sys.o
 
 $(BIN): $(OBJS)
 	$(CC) $(CFLAGS) $(LDLIBS) $(OBJS) -o $@
